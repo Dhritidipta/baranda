@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="wall">#F0DFB4</color>
+    <color name="paper">#FBF3DD</color>
+    <color name="ink">#33251C</color>
+    <color name="ink_soft">#69543F</color>
+    <color name="floor">#8F3223</color>
+    <color name="floor_edge">#2B1A16</color>
+    <color name="on_floor">#FBEEDB</color>
+    <color name="drop">#FFD98A</color>
+    <color name="leaf">#2F7040</color>
+    <color name="terracotta">#B9573A</color>
+</resources>

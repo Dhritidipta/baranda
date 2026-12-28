@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Baranda</string>
+    <string name="widget_name">Thirsty plants</string>
+    <string name="widget_about">What needs doing next, with a button to tick it off.</string>
+    <string name="did_it">Did it</string>
+    <string name="did_it_named">Did it: %1$s</string>
+    <string name="channel_name">Daily nudge</string>
+    <string name="channel_about">Once a day, only when something is thirsty.</string>
+    <string name="one_thirsty">%1$s is thirsty</string>
+    <plurals name="many_thirsty">
+        <item quantity="one">%1$d plant is thirsty</item>
+        <item quantity="other">%1$d plants are thirsty</item>
+    </plurals>
+    <string name="due_today">due today</string>
+    <string name="due_tomorrow">due tomorrow</string>
+    <plurals name="due_in">
+        <item quantity="one">due in %1$d day</item>
+        <item quantity="other">due in %1$d days</item>
+    </plurals>
+    <plurals name="days_late">
+        <item quantity="one">%1$d day late</item>
+        <item quantity="other">%1$d days late</item>
+    </plurals>
+    <string name="widget_empty">Nothing growing yet. Touch to plant something.</string>
+    <string name="line">%1$s, %2$s</string>
+    <string name="no_file_app">There is no app here that can handle files.</string>
+    <string name="file_failed">That file could not be used.</string>
+</resources>

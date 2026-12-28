@@ -8,6 +8,8 @@ import android.content.Intent;
 public final class ReminderReceiver extends BroadcastReceiver {
     @Override
     public void onReceive(Context context, Intent intent) {
+        // Yesterday's may still be there, and replacing it would make no sound.
+        Reminder.hide(context);
         Reminder.show(context);
         Reminder.schedule(context);
         ThirstyWidget.refreshAll(context);

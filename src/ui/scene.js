@@ -19,21 +19,30 @@ export function phaseAt(hour) {
   return 'night';
 }
 
-export function drawScene(hour) {
+/** @param {{hour: number, monsoon: boolean}} now */
+export function drawScene({ hour, monsoon }) {
   const name = phaseAt(hour);
   const phase = PHASES[name];
   const view = svg(`0 0 ${WIDTH} ${HEIGHT}`, [
     `<defs><linearGradient id="sky" x2="0" y2="1"><stop stop-color="${phase.sky[0]}"/><stop offset="1" stop-color="${phase.sky[1]}"/></linearGradient></defs>`,
     `<rect width="${WIDTH}" height="${HEIGHT}" fill="url(#sky)"/>`,
     name === 'night' ? stars() : '',
-    sunOrMoon(name, hour),
-    name === 'day' || name === 'dusk' ? kites() : '',
+    monsoon && name !== 'night' ? '' : sunOrMoon(name, hour),
+    (name === 'day' || name === 'dusk') && !monsoon ? kites() : '',
     roofs('far', phase.far, 128, phase.lit * 0.6),
     roofs('near', phase.near, 156, phase.lit),
     crows(name),
+    monsoon ? rain() : '',
   ].join(''), 'scene');
   view.setAttribute('preserveAspectRatio', 'xMidYMax slice');
   return view;
+}
+
+function rain() {
+  const random = seeded('rain');
+  const drops = Array.from({ length: 46 }, () => `M${(random() * 430).toFixed(0)} ${(random() * HEIGHT).toFixed(0)}l-4 15`).join('');
+  // Two copies, one screen apart, so the fall can loop without a seam.
+  return `<rect width="${WIDTH}" height="${HEIGHT}" fill="#4a5b6b" opacity=".32"/><g class="rain" stroke="#e8f3f7" stroke-opacity=".55" stroke-width="1.1" stroke-linecap="round"><path d="${drops}"/><path d="${drops}" transform="translate(56 ${-HEIGHT})"/></g>`;
 }
 
 function stars() {
@@ -93,6 +102,37 @@ function crows(name) {
   const crow = (x, y) => `<path d="M${x} ${y}c-1-4 1-7 5-7 1-3 5-3 6 0l3 1-3 1c0 4-3 6-7 6l-6 4z" fill="${wire}"/>`;
   return `<path d="M0 86Q190 116 400 78" stroke="${wire}" stroke-width="1" fill="none"/>${crow(92, 98)}${name === 'night' ? '' : crow(116, 100)}`;
 }
+
+const BULBS = ['#ffd257', '#ff7a59', '#7fd18b', '#ffd257', '#ff8fc0', '#76c7f2'];
+
+/** Festival lights looped along the rail. */
+export function lights() {
+  const loop = 75;
+  const parts = Array.from({ length: 16 }, (_, i) => {
+    const x = i * loop;
+    const bulbs = [0.17, 0.39, 0.61, 0.83].map((t, k) => {
+      const y = 4 + 4 * 17 * t * (1 - t);
+      const color = BULBS[(i * 4 + k) % BULBS.length];
+      return `<g class="bulb" style="animation-delay:${-((i + k) % 4) * 0.6}s"><circle cx="${x + t * loop}" cy="${(y + 4).toFixed(1)}" r="8" fill="${color}" opacity=".28"/><circle cx="${x + t * loop}" cy="${(y + 4).toFixed(1)}" r="3" fill="${color}"/></g>`;
+    });
+    return `<path d="M${x} 4q${loop / 2} 34 ${loop} 0" fill="none" stroke="#1b1414" stroke-width="1.2"/>${bulbs.join('')}`;
+  });
+  return svg('0 0 1200 40', parts.join(''), 'lights');
+}
+
+/** The neighbourhood cat, who only visits when nothing is thirsty. */
+export const cat = () => svg('0 0 80 92', [
+  '<path class="cat-tail" d="M57 53q13 3 11 18t6 17" fill="none" stroke="#c96f2b" stroke-width="6" stroke-linecap="round"/>',
+  '<path d="M24 58c-3-14 1-28 14-30 16-1 24 14 22 30z" fill="#dd8538"/>',
+  '<path d="M52 36l7 2M54 43l7 1M54 50l6 0" stroke="#b55f20" stroke-width="2.6" stroke-linecap="round"/>',
+  '<path d="M29 58c-1-9 1-17 6-20 5 3 7 11 6 20z" fill="#f8e3c4"/>',
+  '<path d="M18 8l8 7q6-2 12 0l8-7 1 14q0 14-15 14T17 22z" fill="#dd8538"/>',
+  '<path d="M21 13l4 4-3 3zM43 13l-4 4 3 3z" fill="#f3b7a0"/>',
+  '<path d="M32 15v5M27.5 15.5l1 4M36.5 15.5l-1 4" stroke="#b55f20" stroke-width="1.8" stroke-linecap="round"/>',
+  '<ellipse cx="32" cy="30" rx="6" ry="4.2" fill="#f8e3c4"/><path d="M30.5 28h3L32 29.8z" fill="#a34a3a"/>',
+  '<path d="M22 24q3 3 6 0M36 24q3 3 6 0" fill="none" stroke="#33201a" stroke-width="1.8" stroke-linecap="round"/>',
+  '<path d="M26 58v-8M38 58v-8" stroke="#b55f20" stroke-width="1.2"/>',
+].join(''), 'cat');
 
 /** Cast-iron railing, one repeat wide; tiled along the balcony by CSS. */
 export const railing = () => {

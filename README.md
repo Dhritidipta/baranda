@@ -18,7 +18,8 @@ a while. Touch **Did it** and it stands back up.
 - **Private.** The app has no internet permission. Your data stays on the phone,
   and you can save and open a copy as a file.
 
-Plants never die. The sky, the light and the crows follow the clock.
+Plants never die. The sky follows the clock, it rains from June to September,
+lights go up for Diwali and New Year, and a cat visits when nothing is thirsty.
 
 ## Install it
 

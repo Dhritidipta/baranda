@@ -93,6 +93,15 @@ svg { display: block; }
 [data-phase='dusk'] .view-words, [data-phase='night'] .view-words { color: #fff6e4; }
 .railing { position: absolute; bottom: 0; left: 0; width: 1200px; height: 70px; color: var(--iron); }
 .kite { animation: kite 7s ease-in-out infinite alternate; }
+.rain { animation: rain 0.9s linear infinite; }
+@keyframes rain { to { transform: translate(-56px, 210px); } }
+.lights { position: absolute; bottom: 34px; left: 0; width: 1200px; height: 40px; }
+.bulb { animation: twinkle 2.4s ease-in-out infinite alternate; }
+@keyframes twinkle { 60% { opacity: 1; } to { opacity: 0.45; } }
+.cat { position: absolute; right: 34px; bottom: 34px; width: 74px; animation: arrive 500ms ease-out; overflow: visible; }
+.cat-tail { transform-origin: 57px 53px; animation: tail 2.8s ease-in-out infinite alternate; }
+@keyframes arrive { from { transform: translateY(26px); opacity: 0; } }
+@keyframes tail { from { transform: rotate(-7deg); } to { transform: rotate(9deg); } }
 @keyframes kite { to { transform: translate(14px, -10px); } }
 .sample-bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 20px; background: var(--action); color: var(--on-action); }
 .sample-bar .button { background: var(--on-action); color: var(--action); white-space: nowrap; }

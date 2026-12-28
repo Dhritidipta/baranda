@@ -1,6 +1,7 @@
 import { needsWater } from '../core/rhythm.js';
 import { dueText, greeting, lastText, summary } from '../core/words.js';
-import { drawScene, railing } from './scene.js';
+import { hasLights, isMonsoon } from '../core/season.js';
+import { cat, drawScene, lights, phaseAt, railing } from './scene.js';
 import { h, icon, svg } from './dom.js';
 import { plantView } from './plant-view.js';
 
@@ -8,13 +9,18 @@ const PER_STEP = 3;
 const TODAY_LIMIT = 4;
 
 export function balconyScreen({ entries, today, now, isSample, actions }) {
+  const hour = now.getHours();
+  const allHappy = entries.length > 0 && !entries.some((e) => needsWater(e.status));
+  const lit = hasLights(today) && ['dusk', 'night'].includes(phaseAt(hour));
   return h('div', { class: 'balcony' },
     h('header', { class: 'view' },
-      drawScene(now.getHours()),
+      drawScene({ hour, monsoon: isMonsoon(today) }),
       h('div', { class: 'view-words' },
-        h('p', {}, greeting(now.getHours())),
+        h('p', {}, greeting(hour)),
         h('h1', {}, summary(entries))),
-      railing()),
+      railing(),
+      lit && lights(),
+      allHappy && cat()),
     isSample && h('div', { class: 'sample-bar' },
       h('span', {}, 'This is a sample balcony. Touch anything.'),
       h('button', { class: 'button small', onclick: actions.leaveSample }, 'Start mine')),

@@ -38,7 +38,8 @@ export function drawScene(hour) {
 
 function stars() {
   const random = seeded('stars');
-  return Array.from({ length: 34 }, () => `<circle cx="${(random() * WIDTH).toFixed(0)}" cy="${(random() * 105).toFixed(0)}" r="${(0.5 + random() * 0.8).toFixed(1)}" fill="#fff" opacity="${(0.4 + random() * 0.6).toFixed(1)}"/>`).join('');
+  // Kept to the right, clear of the words.
+  return Array.from({ length: 26 }, () => `<circle cx="${(215 + random() * 185).toFixed(0)}" cy="${(random() * 105).toFixed(0)}" r="${(0.5 + random() * 0.8).toFixed(1)}" fill="#fff" opacity="${(0.4 + random() * 0.6).toFixed(1)}"/>`).join('');
 }
 
 function sunOrMoon(name, hour) {

@@ -1,0 +1,86 @@
+# Baranda
+
+An Android app that remembers when you last did things. *Baranda* is Bengali for
+balcony.
+
+![Four screens: the balcony by day, one plant, the garland of a month, and the balcony at night](docs/screens.jpg)
+
+When did you last call Ma? Get a haircut? Change the gas cylinder? Each of those
+gets a potted plant. It stays fresh while you keep up and droops when it has been
+a while. Touch **Did it** and it stands back up.
+
+- **It learns your pace.** You give a rough number to start with. After a few
+  times the plant goes by the gap you really leave, so it droops when it has been
+  long *for you*. You can also hold yourself to a fixed number.
+- **Garland.** Everything you do adds a flower to the month.
+- **A widget** on the home screen shows what is due, with a button to tick it off.
+- **One reminder a day**, only on days when something is thirsty.
+- **Private.** The app has no internet permission. Your data stays on the phone,
+  and you can save and open a copy as a file.
+
+Plants never die. The sky, the light and the crows follow the clock.
+
+## Install it
+
+Copy `baranda.apk` to the phone and open it. Android will ask once whether to
+allow installs from that app, and may warn that it doesn't know the developer.
+Needs Android 8 or later.
+
+`baranda.html` is the same app as a web page, without the widget and reminders.
+
+## How it works
+
+The screens are plain JavaScript bundled into `baranda.html`, which the Android
+app shows in a WebView. The phone side is a small amount of Java for what a page
+can't do.
+
+| Folder | What is there |
+|---|---|
+| `src/core/` | The rules, with no browser code: dates, rhythm, the garden, the drawing of plants |
+| `src/ui/` | The screens |
+| `android/java/` | WebView, widget, reminder, files |
+| `android/test/` | Tests of the Java code |
+
+**Rhythm.** A plant's pace is the median of your last six gaps. Until there are
+four real gaps, your first guess counts as two of them. A median, not an average,
+so one month away doesn't undo what it has learned.
+
+**Plants.** Nothing is a stored picture. Each stem is walked segment by segment
+from a random seed, and thirst bends the walk towards the ground. That is why a
+plant can visibly recover when you water it.
+
+**Page and phone.** The rules exist only in JavaScript. On every change the page
+hands Android a finished list of due dates for the widget and the reminder. What
+you tick off there waits in a file until the page next opens and adds it to the
+history.
+
+## Develop
+
+Needs Node 22 or later.
+
+```
+npm install
+npm test
+npm run build    # rebuilds baranda.html from src/
+```
+
+`baranda.html` is committed, and CI fails if it is out of date.
+
+To build the Android app you need Ubuntu 24.04, for example in WSL. It uses the
+Android tools packaged by Ubuntu, so there is no Android Studio or Gradle.
+
+```
+sudo apt install openjdk-21-jdk-headless aapt apksigner zipalign \
+  dalvik-exchange android-framework-res maven curl zip
+android/build.sh    # writes android/build/baranda.apk
+android/test.sh     # runs the Java code on Android 14 classes
+```
+
+The first build makes a signing key in `android/signing/`, which Git ignores.
+Keep a copy of that folder. Android only installs an update over an app signed
+with the same key.
+
+## Licence
+
+MIT. The fonts, Tiro Bangla and Hind Siliguri, are under the SIL Open Font
+License; their licences are in `src/fonts/`.

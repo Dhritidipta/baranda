@@ -1,0 +1,6 @@
+node_modules/
+android/build/
+android/lib/
+# The signing key. Keep a copy: updates only install over an app signed with the same one.
+android/signing/
+*.apk

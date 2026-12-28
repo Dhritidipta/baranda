@@ -5,13 +5,24 @@ const KEY = 'baranda';
 
 export const isApp = Boolean(app);
 
+// Previews and some file viewers have no storage, and even looking for it throws.
+const storage = (() => {
+  try {
+    return globalThis.localStorage;
+  } catch {
+    return null;
+  }
+})();
+
+export const canSave = isApp || Boolean(storage);
+
 export function load() {
-  return app ? app.load() : localStorage.getItem(KEY) ?? '';
+  return app ? app.load() : storage?.getItem(KEY) ?? '';
 }
 
 export function save(text) {
   if (app) app.save(text);
-  else localStorage.setItem(KEY, text);
+  else storage?.setItem(KEY, text);
 }
 
 export const sync = (snapshot) => app?.sync(JSON.stringify(snapshot));

@@ -2,6 +2,7 @@ import { needsWater } from '../core/rhythm.js';
 import { dueText, greeting, lastText, summary } from '../core/words.js';
 import { hasLights, isMonsoon } from '../core/season.js';
 import { cat, drawScene, lights, phaseAt, railing } from './scene.js';
+import { canSave } from './native.js';
 import { h, icon, svg } from './dom.js';
 import { plantView } from './plant-view.js';
 
@@ -21,6 +22,7 @@ export function balconyScreen({ entries, today, now, isSample, actions }) {
       railing(),
       lit && lights(),
       allHappy && cat()),
+    !canSave && !isSample && h('p', { class: 'next-up' }, 'This viewer can’t keep your plants. Open the page in Chrome, or use the app.'),
     isSample && h('div', { class: 'sample-bar' },
       h('span', {}, 'This is a sample balcony. Touch anything.'),
       h('button', { class: 'button small', onclick: actions.leaveSample }, 'Start mine')),

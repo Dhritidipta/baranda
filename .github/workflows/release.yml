@@ -1,0 +1,103 @@
+name: Build and release
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 21
+      - run: npm ci
+      - run: npm test
+      - run: npm run build
+      - name: Install the Android tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y aapt apksigner zipalign dalvik-exchange android-framework-res
+      # Only the real key can update an app that is already on a phone. Pull requests use a throwaway one.
+      - name: Fetch the signing key
+        if: github.ref == 'refs/heads/main'
+        env:
+          KEYSTORE: ${{ secrets.SIGNING_KEYSTORE }}
+          PASSWORD: ${{ secrets.SIGNING_PASSWORD }}
+        run: |
+          if [[ -z "$KEYSTORE" || -z "$PASSWORD" ]]; then
+            echo "::error::Add the secrets SIGNING_KEYSTORE and SIGNING_PASSWORD. README.md explains how, under Releases."
+            exit 1
+          fi
+          mkdir -p android/signing
+          base64 --decode <<< "$KEYSTORE" > android/signing/baranda.keystore
+          printf '%s' "$PASSWORD" > android/signing/password.txt
+      - run: android/build.sh
+      - run: android/test.sh
+      - run: mkdir release && cp android/build/baranda.apk release/
+      - name: Read the version
+        id: version
+        run: echo "version=$(node -p "require('./package.json').version")" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: release
+          path: release/
+      - uses: actions/upload-pages-artifact@v5
+        if: github.ref == 'refs/heads/main'
+        with:
+          path: dist/
+
+  website:
+    needs: build
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/deploy-pages@v5
+        id: deploy
+
+  # Makes a release when the version in package.json is one that has no release yet.
+  release:
+    needs: build
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      TAG: v${{ needs.build.outputs.version }}
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: release
+          path: release/
+      - run: |
+          if gh release view "$TAG" > /dev/null 2>&1; then
+            echo "$TAG is already released. Raise the version in package.json to make a new one."
+          else
+            gh release create "$TAG" release/* --target "$GITHUB_SHA" --title "$TAG" --generate-notes
+          fi

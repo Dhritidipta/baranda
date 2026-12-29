@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Builds android/build/baranda.apk without Gradle or Android Studio.
+# Builds android/build/baranda.apk without Gradle or Android Studio. Run "npm run build" first.
 # Needs Ubuntu 24.04 or later (WSL is fine):
 #   sudo apt install openjdk-21-jdk-headless aapt apksigner zipalign dalvik-exchange android-framework-res
 set -euo pipefail
@@ -24,7 +24,7 @@ fi
 
 rm -rf build
 mkdir -p build/{assets,gen,classes}
-cp ../baranda.html build/assets/
+cp ../dist/index.html build/assets/baranda.html
 
 aapt2 compile --dir res -o build/res.zip
 aapt2 link build/res.zip -o build/unsigned.apk -I "$FRAMEWORK_RES" \

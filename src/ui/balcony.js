@@ -1,5 +1,5 @@
-import { needsWater } from '../core/rhythm.js';
-import { dueText, greeting, lastText, summary } from '../core/words.js';
+import { needsWater, slippingOf } from '../core/rhythm.js';
+import { dueText, greeting, lastText, slippingText, summary } from '../core/words.js';
 import { hasLights, isMonsoon } from '../core/season.js';
 import { cat, drawScene, lights, phaseAt, railing } from './scene.js';
 import { canSave } from './native.js';
@@ -34,7 +34,11 @@ function todayPanel(entries, today, actions) {
   const thirsty = entries.filter((e) => needsWater(e.status));
   if (!thirsty.length) {
     const next = entries.find((e) => !e.status.resting);
-    return next && h('p', { class: 'next-up' }, `Next is ${next.thing.name}, ${dueText(next.status)}.`);
+    const slipping = entries.find((e) => slippingOf(e.thing));
+    return h('div', { class: 'next-up' },
+      next && h('p', {}, `Next is ${next.thing.name}, ${dueText(next.status)}.`),
+      slipping && h('button', { class: 'slipping-up', onclick: () => actions.open(slipping.thing.id) },
+        h('strong', {}, slipping.thing.name), ` is slipping. ${slippingText(slippingOf(slipping.thing))}`));
   }
   return h('section', { class: 'today', 'aria-label': 'Needs doing' },
     h('ul', {}, thirsty.slice(0, TODAY_LIMIT).map(({ thing, status }) => h('li', {},

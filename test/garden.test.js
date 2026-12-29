@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { edit, emptyGarden, find, harvest, parseGarden, plant, rest, unwater, water } from '../src/core/garden.js';
+import {
+  dueBefore, edit, emptyGarden, find, harvest, move, noteDay, parseGarden, plant, rest, restUntilBack, unwater, water,
+} from '../src/core/garden.js';
 import { sampleGarden } from '../src/core/sample.js';
 import { snapshot } from '../src/core/snapshot.js';
 import { IDEAS } from '../src/core/ideas.js';
@@ -24,6 +26,41 @@ test('a rest starts from the due date, or from today when it is late', () => {
   assert.equal(find(rest(water(one(), 'a', '2026-12-01'), 'a', 7, TODAY), 'a').restUntil, '2027-01-05');
 });
 
+test('logging an old day does not end a rest', () => {
+  const garden = rest(water(one(), 'a', '2026-12-20'), 'a', 7, TODAY);
+  assert.equal(find(water(garden, 'a', '2026-12-10'), 'a').restUntil, '2027-01-05');
+  assert.equal(find(water(garden, 'a', '2026-12-28'), 'a').restUntil, null);
+});
+
+test('a note belongs to one time and goes when that time is removed', () => {
+  let garden = noteDay(water(one(), 'a', TODAY), 'a', TODAY, '  ₹905 ');
+  assert.deepEqual(find(garden, 'a').dayNotes, { [TODAY]: '₹905' });
+  assert.deepEqual(find(noteDay(garden, 'a', TODAY, ' '), 'a').dayNotes, {});
+  garden = unwater(garden, 'a', TODAY);
+  assert.deepEqual(find(garden, 'a').dayNotes, {});
+});
+
+test('before a trip, lists what gets thirsty meanwhile and lets it wait', () => {
+  let garden = plant(one(), { id: 'rare', name: 'Dentist', every: 180, species: 'cactus', pot: 'blue' }, TODAY);
+  garden = plant(garden, { id: 'late', name: 'Walk', every: 2, species: 'genda', pot: 'blue', last: '2026-12-01' }, TODAY);
+  garden = edit(plant(garden, { id: 'packed', name: 'Old', every: 2, species: 'fern', pot: 'clay' }, TODAY), 'packed', { packed: true });
+  const back = '2027-01-10';
+  assert.deepEqual(dueBefore(garden, back, TODAY).map(({ thing }) => thing.id), ['late', 'a']);
+  garden = restUntilBack(garden, back, TODAY);
+  assert.deepEqual(garden.things.map((t) => t.restUntil), [back, null, back, null]);
+  assert.deepEqual(dueBefore(garden, back, TODAY), []);
+});
+
+test('a pot swaps with its neighbour, skipping packed ones, and stops at the ends', () => {
+  let garden = one();
+  for (const id of ['b', 'c']) garden = plant(garden, { id, name: id, every: 2, species: 'genda', pot: 'blue' }, TODAY);
+  garden = edit(garden, 'b', { packed: true });
+  const order = (g) => g.things.map((t) => t.id).join('');
+  assert.equal(order(move(garden, 'c', -1)), 'cba');
+  assert.equal(move(garden, 'a', -1), garden);
+  assert.equal(move(garden, 'c', 1), garden);
+});
+
 test('changes never touch the garden they started from', () => {
   const garden = one();
   const copy = structuredClone(garden);
@@ -40,6 +77,15 @@ test('a tick for a plant that is gone is ignored', () => {
 test('a backup comes back as it was', () => {
   const garden = sampleGarden(TODAY);
   assert.deepEqual(parseGarden(JSON.stringify(garden)), garden);
+});
+
+test('a backup from before notes had days still opens', () => {
+  const { dayNotes, ...old } = find(water(one(), 'a', TODAY), 'a');
+  assert.deepEqual(parseGarden(JSON.stringify({ things: [old] })).things[0].dayNotes, {});
+  const edited = { ...old, dayNotes: { [TODAY]: 'x'.repeat(500), '2020-01-01': 'not logged', constructor: 3 } };
+  const cleaned = parseGarden(JSON.stringify({ things: [edited] })).things[0].dayNotes;
+  assert.deepEqual(Object.keys(cleaned), [TODAY]);
+  assert.equal(cleaned[TODAY].length, 120);
 });
 
 test('refuses files that are not backups, or are from the future', () => {

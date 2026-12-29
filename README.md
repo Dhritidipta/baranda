@@ -3,7 +3,13 @@
 An Android app that remembers when you last did things. *Baranda* is Bengali for
 balcony.
 
+**[Download the app](https://github.com/Dhritidipta/baranda/releases/latest)** or [try it in the browser](https://dhritidipta.github.io/baranda/)
+
 ![Four screens: the balcony by day, one plant, the garland of a month, and the balcony at night](docs/screens.jpg)
+
+## What it is for
+
+To-do apps nag about dates. Most of life has no date, only "it has been a while".
 
 When did you last call Ma? Get a haircut? Change the gas cylinder? Each of those
 gets a potted plant. It stays fresh while you keep up and droops when it has been
@@ -15,23 +21,26 @@ a while. Touch **Did it** and it stands back up.
 - **Garland.** Everything you do adds a flower to the month.
 - **A widget** on the home screen shows what is due, with a button to tick it off.
 - **One reminder a day**, only on days when something is thirsty.
-- **Private.** The app has no internet permission. Your data stays on the phone,
-  and you can save and open a copy as a file.
+- **Private.** The app has no internet permission and stays out of Google's cloud
+  backup. Your data stays on the phone. To move it to a new one, save a copy as a
+  file and open it there.
 
 Plants never die. The sky follows the clock, it rains from June to September,
 lights go up for Diwali and New Year, and a cat visits when nothing is thirsty.
 
 ## Install it
 
-Copy `baranda.apk` to the phone and open it. Android will ask once whether to
+On the phone, download `baranda.apk` from the
+[latest release](https://github.com/Dhritidipta/baranda/releases/latest) and open it. Android will ask once whether to
 allow installs from that app, and may warn that it doesn't know the developer.
 Needs Android 8 or later.
 
-`baranda.html` is the same app as a web page, without the widget and reminders.
+[The website](https://dhritidipta.github.io/baranda/) is the same app without the widget and reminders. It
+keeps its data in your browser.
 
 ## How it works
 
-The screens are plain JavaScript bundled into `baranda.html`, which the Android
+The screens are plain JavaScript bundled into one page, which the Android
 app shows in a WebView. The phone side is a small amount of Java for what a page
 can't do.
 
@@ -62,10 +71,8 @@ Needs Node 22 or later.
 ```
 npm install
 npm test
-npm run build    # rebuilds baranda.html from src/
+npm run build    # writes dist/index.html
 ```
-
-`baranda.html` is committed, and CI fails if it is out of date.
 
 To build the Android app you need Ubuntu 24.04, for example in WSL. It uses the
 Android tools packaged by Ubuntu, so there is no Android Studio or Gradle.
@@ -77,9 +84,29 @@ android/build.sh    # writes android/build/baranda.apk
 android/test.sh     # runs the Java code on Android 14 classes
 ```
 
-The first build makes a signing key in `android/signing/`, which Git ignores.
-Keep a copy of that folder. Android only installs an update over an app signed
-with the same key.
+Run `npm run build` first. The first build makes a signing key in
+`android/signing/`, which Git ignores. Keep a private copy of that folder. Android
+only installs an update over an app signed with the same key.
+
+## Releases
+
+Every push to `main` runs the tests and updates the website. To release, raise the version in
+`package.json` in your change. When that reaches `main`, GitHub makes the release with
+its notes and download. A version that is already out is never replaced.
+
+The release needs the signing key, kept as two
+[repository secrets](https://docs.github.com/actions/security-guides/using-secrets-in-github-actions):
+
+| Secret | Value |
+|---|---|
+| `SIGNING_KEYSTORE` | `android/signing/baranda.keystore`, encoded as base64 |
+| `SIGNING_PASSWORD` | The text in `android/signing/password.txt` |
+
+In PowerShell, this copies the first one to the clipboard:
+
+```powershell
+[Convert]::ToBase64String([IO.File]::ReadAllBytes("$PWD\android\signing\baranda.keystore")) | Set-Clipboard
+```
 
 ## Licence
 

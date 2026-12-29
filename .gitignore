@@ -1,4 +1,5 @@
 node_modules/
+dist/
 android/build/
 android/lib/
 # The signing key. Keep a copy: updates only install over an app signed with the same one.

@@ -2,6 +2,7 @@ import { MAX_DAY_NOTE, MAX_NOTE } from '../core/garden.js';
 import { gaps, slippingOf, statusOf } from '../core/rhythm.js';
 import { addDays, longDay, span } from '../core/days.js';
 import { dueText, historyText, rhythmText, slippingText } from '../core/words.js';
+import { rupees, spentOn } from '../core/money.js';
 import { h, icon } from './dom.js';
 import { plantView } from './plant-view.js';
 
@@ -32,6 +33,7 @@ export function thingSheet({ thing, today, actions }) {
     h('textarea', { id: 'note', rows: 2, maxlength: MAX_NOTE, placeholder: 'A phone number, a size, a price…', value: thing.note, onchange: (e) => actions.note(thing.id, e.target.value) }),
     h('div', { class: 'thing-foot' },
       h('button', { class: 'button quiet', onclick: () => actions.edit(thing.id) }, 'Change'),
+      h('button', { class: 'button quiet', onclick: () => actions.give(thing.id) }, 'Give a cutting'),
       h('button', { class: 'button quiet', onclick: () => actions.pack(thing.id) }, 'Pack away'),
       h('button', { class: 'button quiet danger', onclick: () => actions.remove(thing.id) }, 'Remove')));
 }
@@ -87,10 +89,11 @@ function pace(thing, status) {
 function history(thing, today, actions) {
   if (!thing.log.length) return null;
   const days = [...thing.log].reverse();
+  const spent = spentOn(thing);
   const row = (day) => h('li', {}, h('div', {}, h('span', {}, longDay(day, today)), dayNote(thing, day, today, actions)),
     h('button', { class: 'icon-button', 'aria-label': `Remove ${longDay(day, today)}`, onclick: () => actions.unwater(thing.id, day) }, icon('close')));
   return h('details', { class: 'history', 'data-stays-open': 'history' },
-    h('summary', {}, `All ${days.length === 1 ? 'one time' : `${days.length} times`}`),
+    h('summary', {}, `All ${days.length === 1 ? 'one time' : `${days.length} times`}${spent ? `, ${rupees(spent)}` : ''}`),
     h('ul', {}, days.slice(0, HISTORY_SHOWN).map(row)),
     days.length > HISTORY_SHOWN && h('button', {
       class: 'chip',

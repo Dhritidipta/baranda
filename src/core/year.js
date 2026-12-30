@@ -1,5 +1,6 @@
 // One year of the garden: what was done, in which months.
 import { daysBetween } from './days.js';
+import { spentOn } from './money.js';
 
 export const yearOf = (day) => day.slice(0, 4);
 
@@ -8,7 +9,7 @@ export function yearRows(garden, year) {
   return garden.things
     .map((thing) => ({ thing, log: thing.log.filter((day) => yearOf(day) === year) }))
     .filter(({ log }) => log.length)
-    .map(({ thing, log }) => ({ thing, count: log.length, months: perMonth(log), longestWait: longestWait(log) }))
+    .map(({ thing, log }) => ({ thing, count: log.length, months: perMonth(log), longestWait: longestWait(log), spent: spentOn(thing, log) }))
     .sort((a, b) => b.count - a.count);
 }
 

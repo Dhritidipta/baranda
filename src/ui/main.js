@@ -1,6 +1,7 @@
+import { cuttingLink, cuttingQuery, queryFrom, readCutting } from '../core/cutting.js';
 import { addDays, monthOf } from '../core/days.js';
 import {
-  edit, find, move, noteDay, onBalcony, parseGarden, plant, remove, rest, restUntilBack, unwater, water,
+  edit, find, move, needsCopy, noteDay, onBalcony, parseGarden, plant, remove, rest, restUntilBack, unwater, water,
 } from '../core/garden.js';
 import { byThirst, statusOf } from '../core/rhythm.js';
 import * as native from './native.js';
@@ -65,6 +66,11 @@ const actions = {
   },
   move: (id, step) => store.update((g) => move(g, id, step)),
   edit: (id) => openForm(id),
+  async give(id) {
+    const thing = find(store.garden, id);
+    const message = await native.share(`A cutting of “${thing.name}” for your balcony: ${cuttingLink(thing)}`);
+    if (message) toast(message);
+  },
   pack(id) {
     closeSheet();
     toast('Packed away. It’s in the shed.', store.update((g) => edit(g, id, { packed: true })));
@@ -98,7 +104,10 @@ const actions = {
   },
   remindAt: (hour) => store.update((g) => ({ ...g, reminder: { ...g.reminder, hour } })),
   async backup() {
-    if (await native.saveBackup(`baranda-${store.today()}.json`, JSON.stringify(store.garden, null, 2))) toast('Copy saved.');
+    if (await native.saveBackup(`baranda-${store.today()}.json`, JSON.stringify(store.garden, null, 2))) {
+      store.update((g) => ({ ...g, copiedOn: store.today() }));
+      toast('Copy saved.');
+    }
   },
   async restore() {
     const text = await native.openBackup();
@@ -136,7 +145,7 @@ function render() {
 
   const screens = {
     balcony: () => [
-      balconyScreen({ entries, today, now, isSample, actions }),
+      balconyScreen({ entries, today, now, isSample, wantsCopy: !isSample && needsCopy(garden, today), actions }),
       garden.things.length ? null : welcomeScreen({ actions }),
     ],
     garland: () => [garlandScreen({
@@ -177,13 +186,32 @@ function showThing(id) {
   for (const part of sheet.querySelectorAll('details[data-stays-open]')) part.open = unfolded.includes(part.dataset.staysOpen);
 }
 
-function openForm(id = null) {
+const RELEASES = 'https://github.com/Dhritidipta/baranda/releases/latest';
+
+/** Opens the form with a plant that a friend sent. Nothing is planted before the person says so. */
+function receiveCutting(query) {
+  const cutting = readCutting(query);
+  if (!cutting || store.damaged) return;
+  if (store.isSample) store.leaveSample();
+  openForm(null, cutting);
+}
+
+/** On an Android phone the link opens this website, though the person may keep their plants in the app. */
+function appLink(cutting) {
+  if (native.isApp || !/Android/.test(navigator.userAgent)) return null;
+  const href = `intent://cutting?${cuttingQuery({ ...cutting, log: [] })}#Intent;scheme=baranda;package=in.dhritidipta.baranda;S.browser_fallback_url=${encodeURIComponent(RELEASES)};end`;
+  return h('a', { class: 'button quiet', href }, 'Plant it in the app instead');
+}
+
+function openForm(id = null, cutting = null) {
   const thing = typeof id === 'string' ? find(store.garden, id) : null;
   view.openThing = null;
   fillSheet(h('div', {},
-    h('h2', { tabindex: -1 }, thing ? 'Change this plant' : 'A new plant'),
+    h('h2', { tabindex: -1 }, thing ? 'Change this plant' : cutting ? 'A cutting for you' : 'A new plant'),
+    cutting && appLink(cutting),
     thingForm({
       thing,
+      cutting,
       seed: thing?.id ?? newId().split('').reverse().join(''),
       today: store.today(),
       onSave(answers) {
@@ -257,10 +285,21 @@ function wakeUp() {
 }
 document.addEventListener('visibilitychange', wakeUp);
 
+/** A link with a cutting can open the page, or arrive while it is open already. */
+function readAddress() {
+  const query = queryFrom(location.hash);
+  if (query === null) return;
+  // Taken out of the address, so that coming back to the page does not offer it again.
+  history.replaceState(null, '', location.pathname);
+  receiveCutting(query);
+}
+addEventListener('hashchange', readAddress);
+
 /** What the Android side can call. */
 globalThis.baranda = {
   answer: native.receiveAnswer,
   wakeUp,
+  receiveCutting,
   open(id) {
     if (view.tab !== 'balcony') go('balcony');
     openThing(id);
@@ -282,4 +321,5 @@ globalThis.baranda = {
 store.open();
 render();
 native.onChangeElsewhere(store.reload);
+readAddress();
 workOffline();

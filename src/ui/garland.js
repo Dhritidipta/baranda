@@ -1,6 +1,7 @@
 import { daysInMonth, longDay, monthName, monthOf, shiftMonth, span, weekday } from '../core/days.js';
 import { harvest } from '../core/garden.js';
 import { drawFlower } from '../core/plants.js';
+import { rupees } from '../core/money.js';
 import { yearOf, yearRows } from '../core/year.js';
 import { h, icon, svg } from './dom.js';
 
@@ -31,7 +32,8 @@ function yearView({ garden, today, month, actions }) {
   const year = yearOf(month);
   const rows = yearRows(garden, year);
   const first = firstDay(garden);
-  const total = rows.reduce((n, row) => n + row.count, 0);
+  const sum = (key) => rows.reduce((n, row) => n + row[key], 0);
+  const [total, spent] = [sum('count'), sum('spent')];
   const go = (months) => () => {
     const to = shiftMonth(month, months);
     actions.month(to < monthOf(today) ? to : monthOf(today));
@@ -39,6 +41,7 @@ function yearView({ garden, today, month, actions }) {
   return [
     stepper(year, 'Year', first && yearOf(first) < year ? go(-12) : null, year < yearOf(today) ? go(12) : null),
     h('p', { class: 'month-total' }, total ? `${plural(total, 'flower', 'flowers')} from ${plural(rows.length, 'plant', 'plants')}.` : 'Nothing strung this year yet.'),
+    spent > 0 && h('p', { class: 'hint' }, `${rupees(spent)} went into them, going by the prices in your notes.`),
     total > 0 && h('div', { class: 'year' },
       h('div', { class: 'year-months', 'aria-hidden': 'true' }, [...'JFMAMJJASOND'].map((letter) => h('span', {}, letter))),
       h('ul', {}, rows.map(yearRow))),
@@ -46,7 +49,7 @@ function yearView({ garden, today, month, actions }) {
 }
 
 /** Twelve flowers, each as big as its month was busy for this plant. */
-function yearRow({ thing, count, months, longestWait }) {
+function yearRow({ thing, count, months, longestWait, spent }) {
   const busiest = Math.max(...months);
   const cell = (n) => {
     const holder = h('span', {}, n > 0 && flower(thing.species));
@@ -55,7 +58,7 @@ function yearRow({ thing, count, months, longestWait }) {
   };
   return h('li', {},
     h('p', {}, h('strong', {}, thing.name), h('span', {}, [
-      plural(count, 'time', 'times'), longestWait && `longest wait ${span(longestWait)}`,
+      plural(count, 'time', 'times'), longestWait && `longest wait ${span(longestWait)}`, spent && rupees(spent),
     ].filter(Boolean).join(', '))),
     h('div', { class: 'year-months', 'aria-hidden': 'true' }, months.map(cell)));
 }

@@ -225,6 +225,32 @@ public class PhoneTest {
     }
 
     @Test
+    public void offersACuttingFromALinkOnce() {
+        Intent link = new Intent(Intent.ACTION_VIEW,
+                Uri.parse("baranda://cutting?name=Call+Ma%22&every=3")).setPackage(app.getPackageName());
+        assertNotNull(app.getPackageManager().resolveActivity(link, 0));
+        MainActivity activity =
+                Robolectric.buildActivity(MainActivity.class, link).setup().get();
+        shadowOf(page(activity)).getWebViewClient().onPageFinished(page(activity), "");
+        assertEquals("if (window.baranda) baranda.receiveCutting(\"name=Call+Ma%22&every=3\")",
+                shadowOf(page(activity)).getLastEvaluatedJavascript());
+
+        shadowOf(page(activity)).getWebViewClient().onPageFinished(page(activity), "");
+        activity.onNewIntent(new Intent(app, MainActivity.class).putExtra("id", "ma"));
+        assertTrue(shadowOf(page(activity)).getLastEvaluatedJavascript().contains("open(\"ma\")"));
+    }
+
+    @Test
+    public void sharesACutting() {
+        MainActivity activity = Robolectric.setupActivity(MainActivity.class);
+        new PageBridge(activity).share("A cutting");
+        shadowOf(Looper.getMainLooper()).idle();
+        Intent chooser = shadowOf(activity).getNextStartedActivity();
+        Intent send = chooser.getParcelableExtra(Intent.EXTRA_INTENT);
+        assertEquals("A cutting", send.getStringExtra(Intent.EXTRA_TEXT));
+    }
+
+    @Test
     public void savesAndOpensABackup() {
         MainActivity activity = Robolectric.setupActivity(MainActivity.class);
         Uri file = Uri.parse("content://files/baranda.json");

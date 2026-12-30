@@ -21,7 +21,10 @@ a while. Touch **Did it** and it stands back up.
 - **It notices when a habit slips.** A plant that learns your pace also gets used
   to being neglected. When every three days has quietly become every seven, it
   says so and offers to hold you to the old pace.
-- **A note for each time.** What the gas cylinder cost, who cut your hair.
+- **A note for each time.** Who cut your hair, what the gas cylinder cost. Prices such
+  as ₹905 are added up for the year.
+- **Give a cutting.** Send a friend a link with one of your plants, to grow on their own
+  balcony. It carries the name and the pace, never your history or notes.
 - **Going away?** Pick the day you are back. It lists what will get thirsty
   meanwhile, to do before you leave, and lets the rest wait.
 - **Garland.** Everything you do adds a flower to the month. The year view shows
@@ -30,7 +33,7 @@ a while. Touch **Did it** and it stands back up.
 - **One reminder a day**, only on days when something is thirsty.
 - **Private.** The app has no internet permission and stays out of Google's cloud
   backup. Your data stays on the phone. To move it to a new one, save a copy as a
-  file and open it there.
+  file and open it there. It reminds you when the last copy is getting old.
 
 Plants never die. The sky follows the clock, it rains from June to September,
 lights go up for Diwali and New Year, and a cat visits when nothing is thirsty.
@@ -67,6 +70,10 @@ so one month away doesn't undo what it has learned.
 **Plants.** Nothing is a stored picture. Each stem is walked segment by segment
 from a random seed, and thirst bends the walk towards the ground. That is why a
 plant can visibly recover when you water it.
+
+**Cuttings.** The plant is written into the link after a `#`, a part that browsers never
+send to a website. Whoever opens it sees a filled-in form, and nothing is planted before
+they say so.
 
 **Page and phone.** The rules exist only in JavaScript. On every change the page
 hands Android a finished list of due dates for the widget and the reminder. What

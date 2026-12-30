@@ -44,6 +44,25 @@ const toHex = (color) => (color.startsWith('#') ? color
 
 export const setBarColors = (top, bottom) => app?.setBarColors(toHex(top), toHex(bottom));
 
+/** Hands a text to another app. Resolves to what to tell the person, or null if nothing needs saying. */
+export async function share(text) {
+  if (app) {
+    app.share(text);
+    return null;
+  }
+  if (navigator.share) {
+    // It also rejects when the person changes their mind.
+    await navigator.share({ text }).catch(() => {});
+    return null;
+  }
+  try {
+    await navigator.clipboard.writeText(text);
+    return 'Copied. Paste it to a friend.';
+  } catch {
+    return text;
+  }
+}
+
 export const buzz = () => (app ? app.buzz() : navigator.vibrate?.(18));
 
 let answer = null;

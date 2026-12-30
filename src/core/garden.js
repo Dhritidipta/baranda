@@ -1,6 +1,6 @@
 // The garden is one plain object. Every change returns a new one, which is what
 // makes undo a matter of keeping the old one.
-import { addDays, isDay } from './days.js';
+import { addDays, daysBetween, isDay } from './days.js';
 import { statusOf } from './rhythm.js';
 import { SPECIES_IDS } from './species.js';
 
@@ -11,7 +11,8 @@ export const MAX_DAY_NOTE = 120;
 export const MAX_EVERY = 1000;
 export const POTS = ['clay', 'green', 'blue', 'white', 'black'];
 
-export const emptyGarden = () => ({ format: FORMAT, things: [], reminder: { on: false, hour: 9 } });
+/** `copiedOn` is the day a copy was last saved as a file. */
+export const emptyGarden = () => ({ format: FORMAT, things: [], reminder: { on: false, hour: 9 }, copiedOn: null });
 
 export function plant(garden, { id, name, every, species, pot, last = null, fixed = false }, today) {
   const thing = {
@@ -75,6 +76,15 @@ export function move(garden, id, step) {
   return { ...garden, things: garden.things.map((t) => swapped.get(t) ?? t) };
 }
 
+const COPY_EVERY_DAYS = 90;
+const WORTH_COPYING = 20;
+
+/** True when losing the phone would lose a lot: many days logged, and no copy of them for three months. */
+export function needsCopy(garden, today) {
+  const since = garden.things.flatMap((t) => t.log).filter((day) => !garden.copiedOn || day > garden.copiedOn);
+  return since.length >= WORTH_COPYING && (!garden.copiedOn || daysBetween(garden.copiedOn, today) >= COPY_EVERY_DAYS);
+}
+
 export const remove = (garden, id) => ({ ...garden, things: garden.things.filter((t) => t.id !== id) });
 
 export const find = (garden, id) => garden.things.find((t) => t.id === id);
@@ -114,6 +124,7 @@ export function parseGarden(text) {
       on: data.reminder?.on === true,
       hour: Number.isInteger(hour) && hour >= 0 && hour < 24 ? hour : 9,
     },
+    copiedOn: isDay(data.copiedOn) ? data.copiedOn : null,
   };
 }
 

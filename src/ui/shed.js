@@ -1,4 +1,4 @@
-import { addDays, longDay } from '../core/days.js';
+import { addDays, ago, longDay } from '../core/days.js';
 import { dueBefore } from '../core/garden.js';
 import { dueText } from '../core/words.js';
 import { h, icon } from './dom.js';
@@ -32,6 +32,7 @@ export function shedScreen({ garden, today, back, isSample, actions }) {
     !isSample && h('section', {},
       h('h2', {}, 'Backup'),
       h('p', {}, 'Your plants live only on this phone. Save a copy now and then, or to move to a new one.'),
+      h('p', { class: 'hint' }, garden.copiedOn ? `You last saved one ${ago(garden.copiedOn, today)}.` : 'You have not saved one yet.'),
       h('div', { class: 'thing-foot' },
         h('button', { class: 'button quiet', onclick: actions.backup }, 'Save a copy'),
         h('button', { class: 'button quiet', onclick: actions.restore }, 'Open a copy'))),

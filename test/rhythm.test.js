@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { addDays } from '../src/core/days.js';
-import { byThirst, growthOf, hasLearned, needsWater, rhythmOf, statusOf } from '../src/core/rhythm.js';
+import { byThirst, growthOf, hasLearned, needsWater, rhythmOf, statusOf, slippingOf } from '../src/core/rhythm.js';
 
 const TODAY = '2026-12-29';
 const daysAgo = (...days) => days.map((n) => addDays(TODAY, -n)).sort();
@@ -79,4 +79,15 @@ test('plants grow with every watering and never past full size', () => {
   const sizes = [0, 1, 5, 20, 200].map((n) => growthOf({ log: Array(n) }));
   assert.deepEqual([...sizes].sort((a, b) => a - b), sizes);
   assert.ok(sizes[0] >= 0.4 && sizes.at(-1) <= 1);
+});
+
+test('notices a habit that is slipping, which the learned pace alone would hide', () => {
+  const after = (...waits) => waits.reduce((log, wait) => [...log, addDays(log.at(-1), wait)], ['2026-06-01']);
+  const slipping = (log, more = {}) => slippingOf({ log, every: 3, fixed: false, ...more });
+  assert.deepEqual(slipping(after(3, 3, 4, 3, 6, 7, 6)), { was: 3, now: 6 });
+  assert.equal(slipping(after(3, 3, 4, 3, 3, 30, 4)), null, 'one month away is not a slip');
+  assert.equal(slipping(after(6, 6, 6, 6, 3, 3, 3)), null, 'getting more frequent is not a slip');
+  assert.equal(slipping(after(1, 1, 1, 1, 2, 2, 2)), null, 'a day more is too little to mention');
+  assert.equal(slipping(after(3, 3, 6, 7, 6)), null, 'too few times to know');
+  assert.equal(slipping(after(3, 3, 4, 3, 6, 7, 6), { fixed: true }), null);
 });

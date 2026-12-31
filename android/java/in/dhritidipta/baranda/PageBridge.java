@@ -51,6 +51,16 @@ final class PageBridge {
     }
 
     @JavascriptInterface
+    public void share(final String text) {
+        activity.runOnUiThread(new Runnable() {
+            @Override
+            public void run() {
+                activity.startActivity(Intents.share(text));
+            }
+        });
+    }
+
+    @JavascriptInterface
     public void askToNotify() {
         activity.runOnUiThread(new Runnable() {
             @Override

@@ -1,24 +1,78 @@
-import { daysInMonth, longDay, monthName, monthOf, shiftMonth, weekday } from '../core/days.js';
+import { daysInMonth, longDay, monthName, monthOf, shiftMonth, span, weekday } from '../core/days.js';
 import { harvest } from '../core/garden.js';
 import { drawFlower } from '../core/plants.js';
+import { rupees } from '../core/money.js';
+import { yearOf, yearRows } from '../core/year.js';
 import { h, icon, svg } from './dom.js';
 
 const flower = (species, className = 'flower') => svg('-14 -14 28 28', drawFlower(species), className);
 const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
 
-export function garlandScreen({ garden, today, month, selected, actions }) {
-  const days = harvest(garden);
-  const inMonth = [...days].filter(([day]) => monthOf(day) === month).sort(([a], [b]) => (a < b ? -1 : 1));
-  const count = inMonth.reduce((n, [, things]) => n + things.length, 0);
-  const first = [...days.keys()].sort()[0];
-
+export function garlandScreen({ wholeYear, ...props }) {
+  const choice = (label, isYear) => h('button', {
+    class: 'chip', 'aria-pressed': String(wholeYear === isYear), onclick: () => props.actions.showYear(isYear),
+  }, label);
   return h('div', { class: 'garland page' },
     h('h1', {}, 'Garland'),
     h('p', { class: 'lead' }, 'A flower for everything you did.'),
-    h('div', { class: 'month-bar' },
-      h('button', { class: 'icon-button', 'aria-label': 'Month before', disabled: !first || month <= monthOf(first), onclick: () => actions.month(shiftMonth(month, -1)) }, icon('left')),
-      h('h2', { 'aria-live': 'polite' }, monthName(month)),
-      h('button', { class: 'icon-button', 'aria-label': 'Month after', disabled: month >= monthOf(today), onclick: () => actions.month(shiftMonth(month, 1)) }, icon('right'))),
+    h('div', { class: 'chips' }, choice('Month', false), choice('Year', true)),
+    wholeYear ? yearView(props) : monthView(props));
+}
+
+/** The heading with an arrow on each side. `earlier` and `later` are null where there is nothing more. */
+function stepper(label, unit, earlier, later) {
+  const arrow = (which, name, go) => h('button', { class: 'icon-button', 'aria-label': `${unit} ${which}`, disabled: !go, onclick: go }, icon(name));
+  return h('div', { class: 'month-bar' },
+    arrow('before', 'left', earlier), h('h2', { 'aria-live': 'polite' }, label), arrow('after', 'right', later));
+}
+
+const firstDay = (garden) => [...harvest(garden).keys()].sort()[0];
+
+function yearView({ garden, today, month, actions }) {
+  const year = yearOf(month);
+  const rows = yearRows(garden, year);
+  const first = firstDay(garden);
+  const sum = (key) => rows.reduce((n, row) => n + row[key], 0);
+  const [total, spent] = [sum('count'), sum('spent')];
+  const go = (months) => () => {
+    const to = shiftMonth(month, months);
+    actions.month(to < monthOf(today) ? to : monthOf(today));
+  };
+  return [
+    stepper(year, 'Year', first && yearOf(first) < year ? go(-12) : null, year < yearOf(today) ? go(12) : null),
+    h('p', { class: 'month-total' }, total ? `${plural(total, 'flower', 'flowers')} from ${plural(rows.length, 'plant', 'plants')}.` : 'Nothing strung this year yet.'),
+    spent > 0 && h('p', { class: 'hint' }, `${rupees(spent)} went into them, going by the prices in your notes.`),
+    total > 0 && h('div', { class: 'year' },
+      h('div', { class: 'year-months', 'aria-hidden': 'true' }, [...'JFMAMJJASOND'].map((letter) => h('span', {}, letter))),
+      h('ul', {}, rows.map(yearRow))),
+  ];
+}
+
+/** Twelve flowers, each as big as its month was busy for this plant. */
+function yearRow({ thing, count, months, longestWait, spent }) {
+  const busiest = Math.max(...months);
+  const cell = (n) => {
+    const holder = h('span', {}, n > 0 && flower(thing.species));
+    if (n) holder.firstChild.style.transform = `scale(${(0.45 + 0.55 * (n / busiest)).toFixed(2)})`;
+    return holder;
+  };
+  return h('li', {},
+    h('p', {}, h('strong', {}, thing.name), h('span', {}, [
+      plural(count, 'time', 'times'), longestWait && `longest wait ${span(longestWait)}`, spent && rupees(spent),
+    ].filter(Boolean).join(', '))),
+    h('div', { class: 'year-months', 'aria-hidden': 'true' }, months.map(cell)));
+}
+
+function monthView({ garden, today, month, selected, actions }) {
+  const days = harvest(garden);
+  const inMonth = [...days].filter(([day]) => monthOf(day) === month).sort(([a], [b]) => (a < b ? -1 : 1));
+  const count = inMonth.reduce((n, [, things]) => n + things.length, 0);
+  const first = firstDay(garden);
+
+  return [
+    stepper(monthName(month), 'Month',
+      first && month > monthOf(first) ? () => actions.month(shiftMonth(month, -1)) : null,
+      month < monthOf(today) ? () => actions.month(shiftMonth(month, 1)) : null),
     string(inMonth.flatMap(([, things]) => things)),
     h('p', { class: 'month-total' }, count
       ? `${plural(count, 'flower', 'flowers')} over ${plural(inMonth.length, 'day', 'days')}.`
@@ -27,9 +81,10 @@ export function garlandScreen({ garden, today, month, selected, actions }) {
     selected && monthOf(selected) === month && h('div', { class: 'day-detail', 'aria-live': 'polite' },
       h('h3', {}, longDay(selected, today)),
       days.has(selected)
-        ? h('ul', {}, days.get(selected).map((t) => h('li', {}, flower(t.species), t.name)))
+        ? h('ul', {}, days.get(selected).map((t) => h('li', {}, flower(t.species), h('span', {}, t.name, t.dayNotes[selected] && h('small', {}, t.dayNotes[selected])))))
         : h('p', {}, 'A quiet day.')),
-    tally(inMonth));
+    tally(inMonth),
+  ];
 }
 
 const MOST_PER_LOOP = 12;

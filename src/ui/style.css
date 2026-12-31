@@ -70,6 +70,7 @@ svg { display: block; }
   display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 48px; padding: 8px 18px;
   background: var(--action); color: var(--on-action); border-radius: 8px; font-weight: 600; text-align: center;
 }
+a.button { text-decoration: none; margin-top: 12px; }
 .button:active { transform: translateY(1px); }
 .button:disabled { opacity: 0.5; }
 .button.big { width: 100%; min-height: 56px; font-size: 1.125rem; }
@@ -115,6 +116,9 @@ svg { display: block; }
 .today-name span { color: var(--ink-soft); font-size: 0.875rem; }
 .more { padding: 4px 0 10px; color: var(--ink-soft); font-size: 0.875rem; }
 .next-up { padding: 14px 20px; background: var(--paper); border-bottom: 1px solid var(--line); }
+.copy-up { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 8px; color: var(--ink-soft); }
+.copy-up .chip { flex: none; color: var(--ink); }
+.slipping-up { min-height: 44px; color: var(--ink-soft); }
 
 /* Pots on red steps */
 .step { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); position: relative; padding: 20px 8px 0; background: linear-gradient(var(--wall) 30%, var(--wall-shade)); }
@@ -188,6 +192,9 @@ details[open] > summary::before { transform: rotate(45deg); }
 .inline { display: flex; align-items: center; gap: 10px; }
 .inline .button { white-space: nowrap; }
 .history li { display: flex; align-items: center; justify-content: space-between; }
+.history li > div { flex: 1; min-width: 0; padding: 6px 0; }
+.history input.day-note { min-height: 40px; padding: 4px 0; border: 0; background: none; color: var(--ink-soft); }
+.slipping { display: grid; justify-items: center; gap: 8px; text-align: center; }
 .thing-foot { display: flex; flex-wrap: wrap; gap: 8px; }
 .thing-foot .button { flex: 1 1 auto; }
 .pace { margin: 0; display: grid; gap: 8px; }
@@ -243,7 +250,21 @@ details[open] > summary::before { transform: rotate(45deg); }
 .tally li { border-bottom: 1px solid var(--line); min-height: 44px; }
 .tally li span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 
+.day-detail small { display: block; color: var(--ink-soft); font-size: 0.875rem; }
+.year { display: grid; gap: 4px; }
+.year-months { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); justify-items: center; align-items: center; }
+.year > .year-months { color: var(--ink-soft); font-size: 0.8125rem; }
+.year li { padding: 10px 0 6px; border-top: 1px solid var(--line); }
+.year li p { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 12px; overflow-wrap: anywhere; }
+.year li p span { color: var(--ink-soft); font-size: 0.875rem; }
+.year li .year-months { min-height: 30px; }
+
 /* Shed */
+.away { display: grid; gap: 12px; }
+.away li { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 56px; border-bottom: 1px solid var(--line); }
+.away li > span { min-width: 0; overflow-wrap: anywhere; }
+.away strong, .away small { display: block; }
+.away small { color: var(--ink-soft); font-size: 0.875rem; }
 .shed section { display: grid; gap: 10px; padding-top: 18px; border-top: 1px solid var(--line); }
 .packed li { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 52px; }
 

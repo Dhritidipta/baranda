@@ -1,10 +1,13 @@
 // Bundles src/ into one self-contained page, dist/index.html. It is the website and also the
-// page inside the Android app.
+// page inside the Android app. The files beside it only make the website installable.
 import { build } from 'esbuild';
-import { mkdir, readdir, readFile, writeFile } from 'node:fs/promises';
+import { createHash } from 'node:crypto';
+import { copyFile, mkdir, readdir, readFile, writeFile } from 'node:fs/promises';
 
 const OUTPUT = 'dist/index.html';
 const FONTS = 'src/fonts';
+const WEB = 'src/web';
+const WEB_FILES = ['manifest.webmanifest', 'icon-192.png', 'icon-512.png'];
 
 async function bundle(entry) {
   const result = await build({
@@ -27,6 +30,16 @@ async function fontLicences() {
   return `<!--\nThe fonts in this page are used under these licences.\n\n${texts.join('\n\n').replaceAll('-->', '')}\n-->`;
 }
 
+/** The worker's version follows what it stores, so any change to the site reaches those who installed it. */
+async function writeWorker(html) {
+  const contents = await Promise.all(WEB_FILES.map((name) => readFile(`${WEB}/${name}`)));
+  const version = [html, ...contents].reduce((hash, content) => hash.update(content), createHash('sha256')).digest('hex').slice(0, 12);
+  const worker = (await readFile(`${WEB}/sw.js`, 'utf8'))
+    .replace('__VERSION__', version)
+    .replace('__FILES__', JSON.stringify(['./', ...WEB_FILES]));
+  await writeFile('dist/sw.js', worker);
+}
+
 const [template, script, styles, licences] = await Promise.all([
   readFile('src/index.html', 'utf8'),
   bundle('src/ui/main.js'),
@@ -42,4 +55,5 @@ const html = template
 
 await mkdir('dist', { recursive: true });
 await writeFile(OUTPUT, html);
+await Promise.all([writeWorker(html), ...WEB_FILES.map((name) => copyFile(`${WEB}/${name}`, `dist/${name}`))]);
 console.log(`${OUTPUT}: ${(html.length / 1024).toFixed(0)} KB`);

@@ -1,5 +1,5 @@
-import { needsWater } from '../core/rhythm.js';
-import { dueText, greeting, lastText, summary } from '../core/words.js';
+import { needsWater, slippingOf } from '../core/rhythm.js';
+import { dueText, greeting, lastText, slippingText, summary } from '../core/words.js';
 import { hasLights, isMonsoon } from '../core/season.js';
 import { cat, drawScene, lights, phaseAt, railing } from './scene.js';
 import { canSave } from './native.js';
@@ -9,7 +9,7 @@ import { plantView } from './plant-view.js';
 const PER_STEP = 3;
 const TODAY_LIMIT = 4;
 
-export function balconyScreen({ entries, today, now, isSample, actions }) {
+export function balconyScreen({ entries, today, now, isSample, wantsCopy, actions }) {
   const hour = now.getHours();
   const allHappy = entries.length > 0 && !entries.some((e) => needsWater(e.status));
   const lit = hasLights(today) && ['dusk', 'night'].includes(phaseAt(hour));
@@ -26,15 +26,21 @@ export function balconyScreen({ entries, today, now, isSample, actions }) {
     isSample && h('div', { class: 'sample-bar' },
       h('span', {}, 'This is a sample balcony. Touch anything.'),
       h('button', { class: 'button small', onclick: actions.leaveSample }, 'Start mine')),
-    entries.length ? todayPanel(entries, today, actions) : null,
+    entries.length ? todayPanel(entries, today, wantsCopy, actions) : null,
     entries.length ? steps(entries, today, actions) : null);
 }
 
-function todayPanel(entries, today, actions) {
+function todayPanel(entries, today, wantsCopy, actions) {
   const thirsty = entries.filter((e) => needsWater(e.status));
   if (!thirsty.length) {
     const next = entries.find((e) => !e.status.resting);
-    return next && h('p', { class: 'next-up' }, `Next is ${next.thing.name}, ${dueText(next.status)}.`);
+    const slipping = entries.find((e) => slippingOf(e.thing));
+    return h('div', { class: 'next-up' },
+      next && h('p', {}, `Next is ${next.thing.name}, ${dueText(next.status)}.`),
+      slipping && h('button', { class: 'slipping-up', onclick: () => actions.open(slipping.thing.id) },
+        h('strong', {}, slipping.thing.name), ` is slipping. ${slippingText(slippingOf(slipping.thing))}`),
+      wantsCopy && h('p', { class: 'copy-up' }, 'Your plants live only here. If this were lost, so would they be.',
+        h('button', { class: 'chip', onclick: actions.backup }, 'Save a copy')));
   }
   return h('section', { class: 'today', 'aria-label': 'Needs doing' },
     h('ul', {}, thirsty.slice(0, TODAY_LIMIT).map(({ thing, status }) => h('li', {},

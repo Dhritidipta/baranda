@@ -6,6 +6,11 @@ const RECENT_GAPS = 6;
 const GUESS_WEIGHT = 2;
 const ENOUGH_GAPS = 4;
 
+// How many gaps count as "lately", and how much longer they must be to call it slipping.
+const LATELY = 3;
+const SLIPPING_RATIO = 1.5;
+const SLIPPING_DAYS = 2;
+
 const DROOP_STARTS = 0.85;
 const DROOP_FULL = 2.2;
 
@@ -31,6 +36,19 @@ export function rhythmOf(thing) {
 }
 
 export const hasLearned = (thing) => !thing.fixed && thing.log.length > ENOUGH_GAPS;
+
+/**
+ * A plant that learns your pace gets used to being neglected, and stays fresh all the way from every
+ * three days to every ten. This notices: it returns the pace before and lately, or null if nothing slipped.
+ */
+export function slippingOf(thing) {
+  if (thing.fixed) return null;
+  const all = gaps(thing.log);
+  const before = all.slice(0, -LATELY).slice(-RECENT_GAPS);
+  if (before.length < ENOUGH_GAPS) return null;
+  const [was, now] = [before, all.slice(-LATELY)].map((some) => Math.max(1, Math.round(median(some))));
+  return now >= was * SLIPPING_RATIO && now - was >= SLIPPING_DAYS ? { was, now } : null;
+}
 
 export function statusOf(thing, today) {
   const rhythm = rhythmOf(thing);

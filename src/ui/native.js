@@ -25,6 +25,14 @@ export function save(text) {
   else storage?.setItem(KEY, text);
 }
 
+/** Calls back when another tab has saved, so that an old tab never writes over newer plants. */
+export function onChangeElsewhere(callback) {
+  if (app) return;
+  globalThis.addEventListener('storage', (event) => {
+    if (event.key === KEY) callback();
+  });
+}
+
 export const sync = (snapshot) => app?.sync(JSON.stringify(snapshot));
 
 /** Things ticked off on the widget or a reminder while the app was closed. */
@@ -35,6 +43,25 @@ const toHex = (color) => (color.startsWith('#') ? color
   : `#${color.match(/\d+/g).slice(0, 3).map((n) => Number(n).toString(16).padStart(2, '0')).join('')}`);
 
 export const setBarColors = (top, bottom) => app?.setBarColors(toHex(top), toHex(bottom));
+
+/** Hands a text to another app. Resolves to what to tell the person, or null if nothing needs saying. */
+export async function share(text) {
+  if (app) {
+    app.share(text);
+    return null;
+  }
+  if (navigator.share) {
+    // It also rejects when the person changes their mind.
+    await navigator.share({ text }).catch(() => {});
+    return null;
+  }
+  try {
+    await navigator.clipboard.writeText(text);
+    return 'Copied. Paste it to a friend.';
+  } catch {
+    return text;
+  }
+}
 
 export const buzz = () => (app ? app.buzz() : navigator.vibrate?.(18));
 

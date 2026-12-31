@@ -8,6 +8,7 @@ import android.net.Uri;
 /** Intents used by both the widget and the reminder. */
 final class Intents {
     static final String EXTRA_ID = "id";
+    private static final String CUTTING = "cutting";
     private static final int FLAGS =
             PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE;
 
@@ -27,6 +28,20 @@ final class Intents {
         Intent intent = new Intent(context, DoneReceiver.class)
                 .setData(uri("done", id)).putExtra(EXTRA_ID, id);
         return PendingIntent.getBroadcast(context, 0, intent, FLAGS);
+    }
+
+    /** What a friend's cutting says, or null if the app was opened for another reason. */
+    static String cuttingIn(Intent intent) {
+        Uri link = intent.getData();
+        boolean isCutting = Intent.ACTION_VIEW.equals(intent.getAction())
+                && link != null && CUTTING.equals(link.getHost());
+        return isCutting ? link.getEncodedQuery() : null;
+    }
+
+    static Intent share(String text) {
+        Intent send = new Intent(Intent.ACTION_SEND)
+                .setType("text/plain").putExtra(Intent.EXTRA_TEXT, text);
+        return Intent.createChooser(send, null);
     }
 
     // Extras don't tell two PendingIntents apart, but their data does.

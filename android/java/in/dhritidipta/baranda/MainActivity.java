@@ -39,6 +39,7 @@ public final class MainActivity extends Activity {
 
     private WebView page;
     private String plantToOpen;
+    private String cuttingToOpen;
     private String textToSave;
 
     @Override
@@ -54,15 +55,20 @@ public final class MainActivity extends Activity {
         page.setWebViewClient(new PageClient());
         setContentView(page);
         // After a restart by the system the old intent comes back; don't act on it twice.
-        if (state == null) plantToOpen = getIntent().getStringExtra(Intents.EXTRA_ID);
+        if (state == null) readIntent(getIntent());
         page.loadUrl(PAGE);
     }
 
     @Override
     protected void onNewIntent(Intent intent) {
         super.onNewIntent(intent);
+        readIntent(intent);
+        openWhatWaits();
+    }
+
+    private void readIntent(Intent intent) {
         plantToOpen = intent.getStringExtra(Intents.EXTRA_ID);
-        openWaitingPlant();
+        cuttingToOpen = Intents.cuttingIn(intent);
     }
 
     @Override
@@ -215,10 +221,14 @@ public final class MainActivity extends Activity {
         run("baranda.answer(" + json + ")");
     }
 
-    private void openWaitingPlant() {
-        if (plantToOpen == null) return;
-        run("baranda.open(" + JSONObject.quote(plantToOpen) + ")");
+    /** The page must be loaded before it can show the plant or the cutting it was opened for. */
+    private void openWhatWaits() {
+        if (plantToOpen != null) run("baranda.open(" + JSONObject.quote(plantToOpen) + ")");
+        if (cuttingToOpen != null) {
+            run("baranda.receiveCutting(" + JSONObject.quote(cuttingToOpen) + ")");
+        }
         plantToOpen = null;
+        cuttingToOpen = null;
     }
 
     private void run(String script) {
@@ -234,7 +244,7 @@ public final class MainActivity extends Activity {
 
         @Override
         public void onPageFinished(WebView view, String url) {
-            openWaitingPlant();
+            openWhatWaits();
         }
 
         @Override

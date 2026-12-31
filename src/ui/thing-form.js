@@ -7,15 +7,16 @@ import { h, svg } from './dom.js';
 
 const PACES = [[1, 'Day'], [7, 'Week'], [14, '2 weeks'], [30, 'Month'], [90, '3 months'], [180, '6 months'], [365, 'Year']];
 
-/** The form for a new plant, or for changing one. Calls `onSave` with the answers. */
-export function thingForm({ thing = null, seed, today, onSave }) {
+/** The form for a new plant, which can start from a cutting, or for changing one. Calls `onSave` with the answers. */
+export function thingForm({ thing = null, cutting = null, seed, today, onSave }) {
+  const start = thing ?? cutting;
   const picked = {
-    species: thing?.species ?? SPECIES_IDS[seed.charCodeAt(0) % SPECIES_IDS.length],
-    pot: thing?.pot ?? POTS[seed.charCodeAt(1) % POTS.length],
+    species: start?.species ?? SPECIES_IDS[seed.charCodeAt(0) % SPECIES_IDS.length],
+    pot: start?.pot ?? POTS[seed.charCodeAt(1) % POTS.length],
   };
   const preview = h('div', { class: 'form-preview' });
-  const name = h('input', { id: 'thing-name', maxlength: MAX_NAME, required: true, autocomplete: 'off', placeholder: 'Call Ma', value: thing?.name ?? '' });
-  const every = h('input', { id: 'thing-every', type: 'number', inputmode: 'numeric', min: 1, max: MAX_EVERY, required: true, value: String(thing?.every ?? 7) });
+  const name = h('input', { id: 'thing-name', maxlength: MAX_NAME, required: true, autocomplete: 'off', placeholder: 'Call Ma', value: start?.name ?? '' });
+  const every = h('input', { id: 'thing-every', type: 'number', inputmode: 'numeric', min: 1, max: MAX_EVERY, required: true, value: String(start?.every ?? 7) });
   const fixed = h('input', { type: 'checkbox', role: 'switch', id: 'thing-fixed' });
   fixed.checked = thing?.fixed ?? false;
   const last = h('input', { type: 'date', id: 'thing-last', max: today, min: addDays(today, -3650) });
@@ -37,7 +38,7 @@ export function thingForm({ thing = null, seed, today, onSave }) {
   ]);
   const pots = picker('Pot', 'pot', POTS, (id) => h('span', { class: `swatch pot-${id}` }, h('span', { class: 'sr-only' }, id)));
 
-  const ideas = !thing && h('details', { class: 'ideas' },
+  const ideas = !start && h('details', { class: 'ideas' },
     h('summary', {}, 'Need an idea?'),
     IDEAS.map(({ group, things }) => h('div', {},
       h('h3', {}, group),

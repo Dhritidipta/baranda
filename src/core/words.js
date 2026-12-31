@@ -18,12 +18,16 @@ export function historyText({ last }, today) {
   return `Last done ${ago(last, today)}, on ${longDay(last, today)}.`;
 }
 
+const every = (days) => (days === 1 ? 'every day' : `every ${span(days)}`);
+
 export function rhythmText(thing, { rhythm }) {
-  const every = rhythm === 1 ? 'every day' : `every ${span(rhythm)}`;
-  if (thing.fixed) return `You want to do it ${every}.`;
-  if (hasLearned(thing)) return `You usually do it ${every}.`;
-  return `Going by ${every} for now. It learns your own pace as you log it.`;
+  const pace = every(rhythm);
+  if (thing.fixed) return `You want to do it ${pace}.`;
+  if (hasLearned(thing)) return `You usually do it ${pace}.`;
+  return `Going by ${pace} for now. It learns your own pace as you log it.`;
 }
+
+export const slippingText = ({ was, now }) => `It used to be ${every(was)}. Lately it is ${every(now)}.`;
 
 const NUMBERS = ['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten'];
 

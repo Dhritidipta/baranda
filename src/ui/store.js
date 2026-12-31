@@ -57,6 +57,14 @@ export function createStore(onChange) {
       if (garden !== before) onChange();
     },
 
+    /** Takes over what another tab saved. */
+    reload() {
+      if (isSample || damaged) return;
+      garden = emptyGarden();
+      store.open();
+      onChange();
+    },
+
     startOver() {
       damaged = null;
       persist();
